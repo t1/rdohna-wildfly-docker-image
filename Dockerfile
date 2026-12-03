@@ -12,12 +12,15 @@ ENV LAUNCH_JBOSS_IN_BACKGROUND=true
 
 USER root
 RUN groupadd --gid 2000 wildfly && \
-    useradd --home-dir ${JBOSS_HOME} --uid 2000 --gid 2000 wildfly
+    useradd --home-dir ${JBOSS_HOME} --uid 2000 --gid 2000 wildfly && \
+    apt-get update && \
+    apt-get install --no-install-recommends --yes wget && \
+    rm -rf /var/lib/apt/lists/*
 
 USER wildfly
 WORKDIR ${JBOSS_HOME}
 RUN echo "alias l='ls -lahF'" >> .bashrc && \
-    curl -L -O https://github.com/wildfly/wildfly/releases/download/${WILDFLY_VERSION}/wildfly-${WILDFLY_VERSION}.tar.gz
+    wget -O wildfly-${WILDFLY_VERSION}.tar.gz https://github.com/wildfly/wildfly/releases/download/${WILDFLY_VERSION}/wildfly-${WILDFLY_VERSION}.tar.gz
 # a separate layer for easier playing around with the unpacking
 RUN tar xf wildfly-${WILDFLY_VERSION}.tar.gz && \
     mv wildfly-${WILDFLY_VERSION}/* . && \
@@ -27,7 +30,7 @@ RUN tar xf wildfly-${WILDFLY_VERSION}.tar.gz && \
     rm wildfly-${WILDFLY_VERSION}.tar.gz && \
     rmdir wildfly-${WILDFLY_VERSION}
 
-RUN curl --location --output postgresql.jar https://search.maven.org/remotecontent?filepath=org/postgresql/postgresql/${POSTGRESQL_VERSION}/postgresql-${POSTGRESQL_VERSION}.jar
+RUN wget -O postgresql.jar https://search.maven.org/remotecontent?filepath=org/postgresql/postgresql/${POSTGRESQL_VERSION}/postgresql-${POSTGRESQL_VERSION}.jar
 
 ENV JBOSS_CONFIG_MAP=${JBOSS_HOME}/standalone/configuration/files/
 RUN mkdir -p ${JBOSS_CONFIG_MAP} && chown wildfly:wildfly ${JBOSS_CONFIG_MAP}
